@@ -1,0 +1,127 @@
+#:schema https://raw.githubusercontent.com/y3owk1n/neru/v1.64.0/schemas/config.schema.json
+# Neru configuration — Homerow-style setup for Omarchy (Hyprland + Polish Colemak)
+#
+# Global triggers are bound in ~/.config/hypr/bindings.lua:
+#   Super + Shift + E  ->  neru hints --action left_click
+#   Super + Shift + N  ->  neru scroll
+#
+# Apply edits without restarting: neru config reload
+# Validate config:                neru config validate
+
+[general]
+# Empty = auto-detects "Polish (Colemak)" on Omarchy/Hyprland
+[general.kb_layout_to_use]
+darwin = ""
+linux = ""
+windows = ""
+
+[general.primary_modifier]
+darwin = "Cmd"
+linux = "Ctrl"
+windows = "Ctrl"
+
+# ── Hints (Homerow Click mode) ───────────────────────────────────────────
+[hints]
+enabled = true
+# "segment" with targets = "controls" is pure-Go pixel detection (~130ms) that
+# hints buttons, fields, and icons without spamming every word of text.
+# Inside hints mode:
+#   /          -> OCR text search (`vision --search`) for clicking text links
+#   Ctrl+Tab   -> cycle strategy: segment -> vision -> axtree
+#   Ctrl+Space -> toggle scope: focused window <-> full screen
+strategy = "segment"
+capture_scope = "window"
+hint_characters = "arstdhneio"
+label_alternation = "halves"
+label_direction = "normal"
+
+[hints.segment]
+targets = "controls"
+
+[hints.ui]
+font_family = "JetBrainsMono Nerd Font"
+font_size = 12
+
+# Hold a modifier on the final hint letter to change the click action:
+#   plain  -> left click (via --action left_click)
+#   Alt    -> right click
+#   Super  -> middle click (open link in new tab)
+#   Ctrl   -> Ctrl + left click
+[hints.select_with]
+alt = "action right_click"
+cmd = "action middle_click"
+ctrl = "action left_click --modifier ctrl"
+
+[hints.hotkeys]
+"Escape" = "idle"
+"Super+Shift+E" = "idle"
+"Super+Shift+N" = "scroll"
+"/" = "hints --action left_click --strategy vision --search"
+"Ctrl+Tab" = "hints --action left_click --strategy=segment,vision,axtree"
+"Ctrl+Space" = "hints --action left_click --capture-scope=window,screen"
+"Enter" = ["action left_click", "idle"]
+"Shift+Enter" = ["action right_click", "idle"]
+
+# ── Scroll (Homerow Scroll mode — Colemak home-row nav: n/e/i/o) ─────────
+[scroll]
+scroll_step = 60
+scroll_step_half = 500
+scroll_step_full = 1000000
+invert_scroll = false
+
+[scroll.hotkeys]
+"Escape" = "idle"
+"q" = "idle"
+"Super+Shift+N" = "idle"
+"Super+Shift+E" = "hints --action left_click"
+# Colemak home-row directions (matching Hammerspoon nav layer)
+"n" = "action scroll_left"
+"e" = "action scroll_down"
+"i" = "action scroll_up"
+"o" = "action scroll_right"
+# Disable default QWERTY hjkl to avoid accidental scrolls
+"h" = "__disabled__"
+"j" = "__disabled__"
+"k" = "__disabled__"
+"l" = "__disabled__"
+# Page & jump navigation
+"u" = "action page_up"
+"d" = "action page_down"
+"Space" = "action page_down"
+"Shift+Space" = "action page_up"
+"gg" = "action go_top"
+"Shift+G" = "action go_bottom"
+
+# ── Smooth scrolling & hold-to-repeat ────────────────────────────────────
+[smooth_scroll]
+enabled = true
+steps = 20
+max_duration = 160
+duration_per_pixel = 1.0
+
+[held_repeat]
+enabled = true
+initial_delay_ms = 120
+interval_ms = 50
+accel_enabled = true
+accel_ramp_ms = 500
+accel_max_multiplier = 4.0
+
+# ── Visual feedback ──────────────────────────────────────────────────────
+[mode_indicator.scroll]
+enabled = true
+text = "Scroll"
+
+[mode_indicator.hints]
+enabled = false
+text = "Hints"
+
+[mode_indicator.ui]
+font_family = "JetBrainsMono Nerd Font"
+font_size = 11
+
+[mouse_action_indicator]
+enabled = true
+
+[systray]
+enabled = true
