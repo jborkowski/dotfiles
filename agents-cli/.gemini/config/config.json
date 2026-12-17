@@ -1,4 +1,9 @@
 {
+  "plugins": {
+    "swarm": {
+      "enabled": true
+    }
+  },
   "userSettings": {
     "globalPermissionGrants": {
       "allow": [
@@ -20,7 +25,6 @@
         "command(which)",
         "command(npm -v)",
         "command(npx)",
-
         "command(bun --version)",
         "command(bun install)",
         "command(head)",
