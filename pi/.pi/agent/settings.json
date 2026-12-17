@@ -47,5 +47,19 @@
   },
   "fullscreenExitOutput": "resume-hint",
   "defaultProvider": "openai",
-  "tuiMode": "fullscreen"
+  "tuiMode": "fullscreen",
+  "subagents": {
+    "watchdog": {
+      "enabled": true,
+      "main": {
+        "enabled": true,
+        "model": "openai-codex/gpt-5.6-terra",
+        "thinking": "high"
+      }
+    }
+  },
+  "markdown": {
+    "mermaid": "final"
+  },
+  "defaultProjectTrust": "always"
 }
