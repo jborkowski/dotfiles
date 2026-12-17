@@ -23,6 +23,15 @@ npm install --global @github/copilot-language-server
 copilot-language-server --version
 ```
 
+For the primary Swift/Rust/Go toolchain on macOS:
+
+```bash
+brew install rust rust-analyzer goimports swiftformat swiftlint
+```
+
+SourceKit LSP comes from Xcode Command Line Tools; Gopls can be installed with
+`:LspEnable gopls`.
+
 After installing dependencies, run `:Lazy sync`.
 
 ## Treesitter migration
@@ -61,7 +70,18 @@ now covers their role:
 | `cargo.nvim` | Rustaceanvim, Neotest, and terminal Cargo commands |
 | disabled `fzf.vim` and `copilot.lua` specs | No runtime behavior |
 
-### Native Copilot behavior
+### Completion architecture
+
+Menu completion remains on `nvim-cmp`: `cmp-nvim-lsp` capabilities are merged
+into Gopls, SourceKit, rust-analyzer, and the other configured clients, and the
+`nvim_lsp` source forwards their items to CMP. This preserves buffer, path,
+command-line, spell, calculator, and Nvlime sources.
+
+Neovim native popup completion is not enabled concurrently, which avoids two
+competing menus. Native 0.12 inline completion is used only for Copilot, with
+`<Tab>` falling through to CMP when no inline suggestion is visible.
+
+## Native Copilot behavior
 
 - `<Tab>` accepts an inline suggestion before falling through to `nvim-cmp`.
 - `<M-]>` and `<M-[>` select the next/previous suggestion.
@@ -132,7 +152,22 @@ Custom mappings retained:
 - `gd`: definition
 - `<leader>cf`: format
 - `<leader>tf`: toggle LSP formatting
-- `<leader>cd`: diagnostics quickfix list
+
+Buffer-local LSP actions are generated under comma only when the attached
+client supports them: `,a` action, `,d` definition, `,r` references, `,n`
+rename, `,i` implementation, `,t` type definition, `,h` hover, `,s` symbols,
+`,l` code lens, `,=` format, and `,e` diagnostics.
+
+Markdown adds `,f` fold, `,F` all folds, `,c` conceal, and `,x` task checkbox.
+Go adds the `,G` build/run/test group, Rust adds `,R` Cargo/Rustacean actions,
+and Swift adds `,S` format/lint/package actions.
+
+The empty Trouble quickfix/location-list mappings were removed; diagnostics
+remain available through `<leader>xx` and `<leader>xX`.
+
+`<leader>tf` toggles format on save without disabling manual formatting. The
+numeric `FormatOnSave` global is included in `'sessionoptions'`, so AutoSession
+restores the setting per session; Lualine shows `format:off` while disabled.
 
 ## Performance changes
 

@@ -2,7 +2,10 @@ return {
   'rmagatti/auto-session',
   lazy = false,
   init = function()
-    vim.opt.sessionoptions:append("localoptions")
+    vim.opt.sessionoptions:append({ "localoptions", "globals" })
+    if vim.g.FormatOnSave == nil then
+      vim.g.FormatOnSave = 1
+    end
   end,
 
   keys = function()

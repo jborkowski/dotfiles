@@ -7,8 +7,10 @@ return {
 
     conform.setup({
       formatters_by_ft = {
+        go = { "goimports", "gofmt" },
         haskell = { "fourmolu" },
         hs = { "fourmolu" },
+        rust = { "rustfmt" },
         swift = { "swiftformat" },
       },
       formatters = {
@@ -26,6 +28,10 @@ return {
         },
       },
       format_on_save = function(bufnr)
+        if vim.g.FormatOnSave == 0 then
+          return nil
+        end
+
         -- Get the file path
         local filepath = vim.api.nvim_buf_get_name(bufnr)
 
@@ -36,7 +42,7 @@ return {
 
         -- Format normally for other files
         return {
-          timeout_ms = 500,
+          timeout_ms = 2000,
           lsp_format = "fallback",
         }
       end,

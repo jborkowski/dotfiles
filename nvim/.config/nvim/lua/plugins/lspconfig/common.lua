@@ -7,17 +7,11 @@ vim.api.nvim_create_user_command('LspInlayHints', function()
 end, {})
 
 vim.api.nvim_create_user_command('LspToggleFormatting', function()
-  local buf = vim.api.nvim_get_current_buf()
-  local clients = vim.lsp.get_clients({ bufnr = buf })
-
-  for _, client in ipairs(clients) do
-    client.server_capabilities.documentFormattingProvider =
-        not client.server_capabilities.documentFormattingProvider
-    client.server_capabilities.documentRangeFormattingProvider =
-        not client.server_capabilities.documentRangeFormattingProvider
-
-    local state = client.server_capabilities.documentFormattingProvider and "enabled" or "disabled"
-    vim.notify(string.format("Formatting %s for %s", state, client.name), vim.log.levels.INFO)
+  vim.g.FormatOnSave = vim.g.FormatOnSave == 0 and 1 or 0
+  local state = vim.g.FormatOnSave == 1 and "enabled" or "disabled"
+  vim.notify("Format on save " .. state .. " for this session", vim.log.levels.INFO)
+  if package.loaded.lualine then
+    require('lualine').refresh({ place = { 'statusline' } })
   end
 end, {})
 
@@ -27,22 +21,21 @@ end, {})
 local default_lsp_mappings = {
   ['gd'] = { cmd = vim.lsp.buf.definition, desc = 'Go to definition' },
   ['<leader>cf'] = { cmd = vim.lsp.buf.format, desc = 'Format document' },
-  ['<leader>tf'] = { cmd = ':LspToggleFormatting<CR>', desc = 'Toggle LSP formatting' },
-  ['<leader>cd'] = { cmd = vim.diagnostic.setqflist, desc = 'Show diagnostics quickfix' },
+  ['<leader>tf'] = { cmd = ':LspToggleFormatting<CR>', desc = 'Toggle format on save' },
 }
 
-local lsp_buf_format_augroup = vim.api.nvim_create_augroup('lsp_buf_format', { clear = true })
-M.format_on_save = function(client, bufnr)
-  if client.server_capabilities.documentFormattingProvider then
-    vim.api.nvim_create_autocmd('BufWritePre', {
-      group = lsp_buf_format_augroup,
-      buffer = bufnr,
-      callback = function()
-        vim.lsp.buf.format()
-      end,
-    })
-  end
-end
+local local_lsp_actions = {
+  { key = 'a', method = 'textDocument_codeAction', action = vim.lsp.buf.code_action, desc = 'code action' },
+  { key = 'd', method = 'textDocument_definition', action = vim.lsp.buf.definition, desc = 'definition' },
+  { key = 'h', method = 'textDocument_hover', action = vim.lsp.buf.hover, desc = 'hover' },
+  { key = 'i', method = 'textDocument_implementation', action = vim.lsp.buf.implementation, desc = 'implementation' },
+  { key = 'l', method = 'textDocument_codeLens', action = vim.lsp.codelens.run, desc = 'run code lens' },
+  { key = 'n', method = 'textDocument_rename', action = vim.lsp.buf.rename, desc = 'rename' },
+  { key = 'r', method = 'textDocument_references', action = vim.lsp.buf.references, desc = 'references' },
+  { key = 's', method = 'textDocument_documentSymbol', action = vim.lsp.buf.document_symbol, desc = 'document symbols' },
+  { key = 't', method = 'textDocument_typeDefinition', action = vim.lsp.buf.type_definition, desc = 'type definition' },
+  { key = '=', method = 'textDocument_formatting', action = vim.lsp.buf.format, desc = 'format document' },
+}
 
 M.set_mappings = function(client, bufnr, nmap_mappings)
   local mappings = vim.tbl_extend('force', default_lsp_mappings, nmap_mappings or {})
@@ -51,6 +44,30 @@ M.set_mappings = function(client, bufnr, nmap_mappings)
   end
   for key, item in pairs(mappings) do
     vim.keymap.set('n', key, item.cmd, { buffer = bufnr, desc = item.desc, noremap = true, silent = true })
+  end
+
+end
+
+M.set_local_actions = function(client, bufnr)
+  -- File-local, discoverable LSP actions under comma. Only advertise methods
+  -- supported by this client so Which-Key does not show dead entries.
+  for _, item in ipairs(local_lsp_actions) do
+    if client:supports_method(vim.lsp.protocol.Methods[item.method], bufnr) then
+      vim.keymap.set('n', '<localleader>' .. item.key, item.action, {
+        buffer = bufnr,
+        desc = 'LSP: ' .. item.desc,
+        silent = true,
+      })
+    end
+  end
+
+  -- Copilot only provides inline completion, so a diagnostic action would be dead.
+  if client.name ~= 'copilot' then
+    vim.keymap.set('n', '<localleader>e', vim.diagnostic.open_float, {
+      buffer = bufnr,
+      desc = 'LSP: diagnostic at cursor',
+      silent = true,
+    })
   end
 end
 

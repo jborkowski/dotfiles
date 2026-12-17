@@ -20,6 +20,10 @@ return {
       return vim.ui.progress_status() or ""
     end
 
+    local function show_format_state()
+      return vim.g.FormatOnSave == 0 and "format:off" or ""
+    end
+
     vim.api.nvim_create_autocmd("RecordingEnter", {
       callback = function()
         require("lualine").refresh({
@@ -82,6 +86,7 @@ return {
       },
       lualine_c = { "filename" },
       lualine_x = {
+        { show_format_state, color = { fg = "#f38ba8" } },
         { show_progress },
         { show_macro_recording },
         { "progress",           separator = " ",                  padding = { left = 1, right = 0 } },

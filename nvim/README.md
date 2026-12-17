@@ -47,17 +47,45 @@ Install through the config's install-aware command:
 
 Or install directly with Mason (`:LspInstall ts_ls`, `:LspInstall oxfmt`).
 
-### Other LSPs
+### Primary languages: Swift, Rust, and Go
 
-Configured LSPs are auto-installed via Mason when opening their filetypes. See `lua/auto-install-lsp.lua` for the full list.
+On macOS, install the native tools with:
 
-Common ones:
-- `lua_ls` - Lua
-- `gopls` - Go
-- `hls` - Haskell
-- `clangd` - C/C++
-- `pylsp` - Python
-- `rust-analyzer` - Rust
+```bash
+brew install rust rust-analyzer goimports swiftformat swiftlint
+```
+
+Go itself and Apple's Swift toolchain must also be on `PATH`. SourceKit LSP ships
+with Xcode Command Line Tools. Install Gopls through Neovim:
+
+```vim
+:LspEnable gopls
+```
+
+Support includes:
+
+- Swift: SourceKit LSP, Swift Treesitter, SwiftFormat, SwiftLint, Swift Package actions.
+- Rust: Rustaceanvim/rust-analyzer, Rust Treesitter, rustfmt, Neotest, Cargo actions.
+- Go: Gopls, Go Treesitter, goimports/gofmt, build/run/test actions.
+
+Other configured servers are enabled when their executable exists. Install a
+Mason-backed server explicitly with `:LspEnable <name>`; Neovim's lowercase
+`:lsp enable` does not install missing programs.
+
+## Completion architecture
+
+Regular LSP completion uses `nvim-cmp`:
+
+1. `cmp-nvim-lsp` advertises completion/snippet capabilities to Gopls,
+   SourceKit, rust-analyzer, and the other configured clients.
+2. The `nvim_lsp` CMP source receives their completion items.
+3. Buffer, path, command-line, spell, calculator, and Nvlime sources remain
+   available through CMP.
+
+Neovim 0.12 native inline completion is used separately for Copilot. `<Tab>`
+accepts a visible inline suggestion first, then falls through to CMP. Native
+popup completion (`vim.lsp.completion.enable`) is intentionally not enabled at
+the same time as CMP, avoiding two competing completion menus.
 
 ## Key Bindings
 
@@ -82,8 +110,47 @@ shows only these two namespaces to avoid listing noisy builtin prefixes.
 | `[D` / `]D` | First/last diagnostic |
 | `<C-w>d` | Diagnostic float |
 | `<leader>cf` | Format document |
-| `<leader>tf` | Toggle LSP formatting |
-| `<leader>cd` | Diagnostics quickfix list |
+| `<leader>tf` | Toggle format on save for the current session |
+
+### Local actions (`,...`)
+
+Which-Key builds this menu per buffer. LSP entries appear only when the attached
+server supports them; filetypes can add their own actions.
+
+| Key | Action |
+|-----|--------|
+| `,a` | LSP code action |
+| `,d` | Definition |
+| `,e` | Diagnostic at cursor |
+| `,h` | Hover |
+| `,i` | Implementation |
+| `,l` | Run code lens |
+| `,n` | Rename |
+| `,r` | References |
+| `,s` | Document symbols |
+| `,t` | Type definition |
+| `,=` | Format document |
+
+Language action groups:
+
+| Prefix | Actions |
+|--------|---------|
+| `,G` in Go | `b` build, `r` run, `t` test |
+| `,R` in Rust | `b` build, `c` check, `d` debug, `l` last runnable, `m` macro, `r` runnables, `t` test file |
+| `,S` in Swift | `f` format, `l` lint; Swift packages also add `b` build, `r` run, `t` test |
+
+For Markdown:
+
+| Key | Action |
+|-----|--------|
+| `,f` | Toggle fold under cursor |
+| `,F` | Toggle all folds |
+| `,c` | Toggle conceal |
+| `,x` | Toggle task checkbox |
+| `,p` | Toggle live Markdown preview with Mermaid/KaTeX |
+
+
+
 
 ### Leader groups
 
@@ -106,4 +173,11 @@ shows only these two namespaces to avoid listing noisy builtin prefixes.
 - `:LspEnable <server>` - Install through Mason when needed, then enable the LSP
 - `:LspInstall <server>` - Install an LSP through Mason without enabling it
 - `:LspInlayHints` - Toggle inlay hints
-- `:LspToggleFormatting` - Toggle auto-formatting on save
+- `:LspToggleFormatting` - Toggle format on save; state is saved/restored by AutoSession
+- `:MarkdownPreviewToggle` - Toggle synchronized live preview in default browser
+
+
+
+
+When format on save is disabled, Lualine displays `format:off`. Manual `,=` and
+`<leader>cf` formatting remain available.

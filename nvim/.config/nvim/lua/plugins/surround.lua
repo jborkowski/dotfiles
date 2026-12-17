@@ -1,8 +1,7 @@
+-- Surround text objects (ys, cs, ds).
 return {
-    "kylechui/nvim-surround",
-    version = "*",
-    event = { "BufReadPost", "BufNewFile" },
-    config = function()
-        require("nvim-surround").setup()
-    end
+  "kylechui/nvim-surround",
+  version = "*",
+  event = { "BufReadPost", "BufNewFile" },
+  opts = {},
 }

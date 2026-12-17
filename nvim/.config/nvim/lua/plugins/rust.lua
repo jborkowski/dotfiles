@@ -1,4 +1,10 @@
 vim.g.rustaceanvim = function()
+  local capabilities = vim.lsp.protocol.make_client_capabilities()
+  local ok, cmp_lsp = pcall(require, 'cmp_nvim_lsp')
+  if ok then
+    capabilities = vim.tbl_deep_extend('force', capabilities, cmp_lsp.default_capabilities())
+  end
+
   return {
     tools = {
       test_executor_alias = "neotest",
@@ -8,6 +14,7 @@ vim.g.rustaceanvim = function()
       },
     },
     server = {
+      capabilities = capabilities,
       cmd = function()
         -- Use system rust-analyzer installed via rustup
         return { 'rust-analyzer' }
@@ -19,24 +26,38 @@ vim.g.rustaceanvim = function()
             cmd = function()
               vim.cmd.RustLsp({ 'hover', 'actions' })
             end,
-            desc = '[Rust] Lsp Hover',
+            desc = '[Rust] LSP hover',
           },
-          ['<leader>l'] = { cmd = ':RustLsp! runnables<CR>', desc = '[Rust] Run last runnable' },
-          ['<leader>ca'] = {
-            cmd = function()
-              vim.cmd.RustLsp('codeAction')
-            end,
-            desc = '[Rust] Code actions'
-          },
-          ['<leader>T'] = {
-            cmd = function()
-              require("neotest").run.run(vim.fn.expand("%"))
-            end,
-            desc = '[Rust] Run file tests'
-          },
-          ['<leader>D'] = { cmd = ':RustLsp! debug<CR>', desc = '[Rust] Debug target under cursor' },
-          ['<leader>m'] = { cmd = ':RustLsp! expandMacro<CR>', desc = '[Rust] Expand macros' },
         })
+
+        local ok, wk = pcall(require, 'which-key')
+        if ok then
+          wk.add({ { '<localleader>R', group = 'Rust', buffer = bufnr } })
+        end
+
+        local function map(key, action, desc)
+          vim.keymap.set('n', '<localleader>R' .. key, action, {
+            buffer = bufnr,
+            silent = true,
+            desc = 'Rust: ' .. desc,
+          })
+        end
+
+        map('r', '<cmd>RustLsp runnables<cr>', 'runnables')
+        map('l', '<cmd>RustLsp! runnables<cr>', 'run last runnable')
+        map('d', '<cmd>RustLsp! debug<cr>', 'debug target')
+        map('m', '<cmd>RustLsp! expandMacro<cr>', 'expand macro')
+        map('t', function()
+          require('neotest').run.run(vim.fn.expand('%'))
+        end, 'test current file')
+
+        local root = vim.fs.root(bufnr, { 'Cargo.toml', '.git' }) or vim.fn.getcwd()
+        map('b', function()
+          require('snacks.terminal').toggle({ 'cargo', 'build' }, { cwd = root })
+        end, 'cargo build')
+        map('c', function()
+          require('snacks.terminal').toggle({ 'cargo', 'check' }, { cwd = root })
+        end, 'cargo check')
       end,
 
       default_settings = {

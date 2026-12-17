@@ -112,8 +112,15 @@ return {
 
     vim.lsp.config('hls', vim.tbl_extend('force', default_config, {
       cmd = { "haskell-language-server-wrapper", "--lsp" },
-      root_dir = function(bufnr)
-        return vim.fs.root(bufnr, {"*.cabal", "stack.yaml", "cabal.project", "package.yaml", "hie.yaml"})
+      root_dir = function(bufnr, on_dir)
+        local root = vim.fs.root(bufnr, function(name)
+          return name:match("%.cabal$") ~= nil
+              or name == "stack.yaml"
+              or name == "cabal.project"
+              or name == "package.yaml"
+              or name == "hie.yaml"
+        end)
+        if root then on_dir(root) end
       end,
       settings = {
         haskell = {
@@ -139,12 +146,11 @@ return {
         require("nvimmer-ps").setup_on_init(client)
       end,
       filetypes = { "purescript" },
-      root_dir = function(bufnr)
+      root_dir = function(bufnr, on_dir)
         local path = vim.api.nvim_buf_get_name(bufnr)
-        if path:match("/.spago/") then
-          return nil
-        end
-        return vim.fs.root(bufnr, {"bower.json", "psc-package.json", "spago.dhall"})
+        if path:match("/.spago/") then return end
+        local root = vim.fs.root(bufnr, { "bower.json", "psc-package.json", "spago.yaml", "spago.dhall" })
+        if root then on_dir(root) end
       end,
       settings = {
         purescript = {
@@ -188,8 +194,9 @@ return {
 
     vim.lsp.config('terraform_lsp', vim.tbl_extend('force', default_config, {
       filetypes = { "terraform", "terraform-vars", "hcl" },
-      root_dir = function(bufnr)
-        return vim.fs.root(bufnr, {".terraform", ".git"})
+      root_dir = function(bufnr, on_dir)
+        local root = vim.fs.root(bufnr, { ".terraform", ".git" })
+        on_dir(root or vim.fs.dirname(vim.api.nvim_buf_get_name(bufnr)))
       end,
     }))
     safe_enable('terraform_lsp', 'terraform-lsp')
@@ -197,8 +204,9 @@ return {
     vim.lsp.config('gopls', vim.tbl_extend('force', default_config, {
       cmd = { "gopls" },
       filetypes = { "go", "gomod", "gowork", "gotmpl" },
-      root_dir = function(bufnr)
-        return vim.fs.root(bufnr, {"go.work", "go.mod", ".git"})
+      root_dir = function(bufnr, on_dir)
+        local root = vim.fs.root(bufnr, { "go.work", "go.mod", ".git" })
+        on_dir(root or vim.fs.dirname(vim.api.nvim_buf_get_name(bufnr)))
       end,
       settings = {
         gopls = {
@@ -234,8 +242,9 @@ return {
     vim.lsp.config('redsl', vim.tbl_extend('force', default_config, {
       cmd = { "dsl", "lsp" },
       filetypes = { "redsl", "haskell", "purescript", "typescript" },
-      root_dir = function(bufnr)
-        return vim.fs.root(bufnr, {".git"})
+      root_dir = function(bufnr, on_dir)
+        local root = vim.fs.root(bufnr, { ".git" })
+        if root then on_dir(root) end
       end,
     }))
     safe_enable('redsl', 'dsl')
@@ -243,8 +252,9 @@ return {
     vim.lsp.config('circleci', vim.tbl_extend('force', default_config, {
       cmd = { "circleci-yaml-language-server", "--stdio" },
       filetypes = { "yaml", "yml" },
-      root_dir = function(bufnr)
-        return vim.fs.root(bufnr, {".circleci/config.yml", ".git"})
+      root_dir = function(bufnr, on_dir)
+        local root = vim.fs.root(bufnr, { ".git" })
+        on_dir(root or vim.fs.dirname(vim.api.nvim_buf_get_name(bufnr)))
       end,
       single_file_support = true,
     }))
@@ -263,8 +273,14 @@ return {
     vim.lsp.config('sourcekit', vim.tbl_extend('force', default_config, {
       cmd = { "sourcekit-lsp" },
       filetypes = { "swift", "objc", "objcpp" },
-      root_dir = function(bufnr)
-        return vim.fs.root(bufnr, {"Package.swift", "*.xcodeproj", "*.xcworkspace", ".git"})
+      root_dir = function(bufnr, on_dir)
+        local root = vim.fs.root(bufnr, function(name)
+          return name == "Package.swift"
+              or name == ".git"
+              or name:match("%.xcodeproj$") ~= nil
+              or name:match("%.xcworkspace$") ~= nil
+        end)
+        on_dir(root or vim.fs.dirname(vim.api.nvim_buf_get_name(bufnr)))
       end,
     }))
     safe_enable('sourcekit', 'sourcekit-lsp')
@@ -274,6 +290,8 @@ return {
       callback = function(ev)
         local client = vim.lsp.get_client_by_id(ev.data.client_id)
         if not client then return end
+
+        common.set_local_actions(client, ev.buf)
 
         if client:supports_method(vim.lsp.protocol.Methods.textDocument_inlineCompletion, ev.buf) then
           vim.lsp.inline_completion.enable(true, { bufnr = ev.buf })
