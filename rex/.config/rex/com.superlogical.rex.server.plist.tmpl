@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.superlogical.rex.server</string>
+    <key>UserName</key>
+    <string>{{USER}}</string>
+    <key>GroupName</key>
+    <string>{{GROUP}}</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>{{REX_BIN}}</string>
+        <string>server</string>
+        <string>run</string>
+        <string>--tailscale</string>
+        <string>--log-max-size</string>
+        <string>50MiB</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>HOME</key>
+        <string>{{HOME}}</string>
+        <key>PATH</key>
+        <string>{{PATH}}</string>
+    </dict>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>{{LOG_PATH}}</string>
+    <key>StandardErrorPath</key>
+    <string>{{LOG_PATH}}</string>
+</dict>
+</plist>

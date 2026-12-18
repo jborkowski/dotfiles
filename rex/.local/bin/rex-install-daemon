@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+LABEL="com.superlogical.rex.server"
+DAEMON_PLIST="/Library/LaunchDaemons/${LABEL}.plist"
+AGENT_PLIST="${HOME}/Library/LaunchAgents/${LABEL}.plist"
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TEMPLATE="${HOME}/.config/rex/${LABEL}.plist.tmpl"
+if [[ ! -f "$TEMPLATE" ]]; then
+  TEMPLATE="$(cd "${SCRIPT_DIR}/../.." && pwd)/.config/rex/${LABEL}.plist.tmpl"
+fi
+
+usage() {
+  cat <<EOF
+Usage: $(basename "$0") [--dry-run | --uninstall]
+
+Renders ${LABEL}.plist.tmpl for the current macOS host/user and installs it as
+a system LaunchDaemon so Rex starts on boot (before GUI login).
+
+Environment overrides:
+  REX_BIN   Path to rex binary (auto-detected by default)
+  LOG_PATH  Log file path (default: \$HOME/Library/Logs/rex-server.log)
+EOF
+}
+
+find_rex_bin() {
+  if [[ -n "${REX_BIN:-}" ]]; then
+    echo "$REX_BIN"
+    return
+  fi
+  if command -v rex >/dev/null 2>&1; then
+    command -v rex
+    return
+  fi
+  local candidates=(
+    "/opt/jbrew/bin/rex"
+    "/opt/homebrew/bin/rex"
+    "/usr/local/bin/rex"
+    "${HOME}/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
+    "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
+  )
+  for c in "${candidates[@]}"; do
+    if [[ -x "$c" ]]; then
+      echo "$c"
+      return
+    fi
+  done
+  return 1
+}
+
+build_path() {
+  local bin_dir="$1"
+  local parts=("/opt/jbrew/bin" "/opt/jbrew/sbin" "/opt/homebrew/bin" "/opt/homebrew/sbin" "/usr/local/bin" "/usr/bin" "/bin" "/usr/sbin" "/sbin")
+  if [[ "$bin_dir" != *".app/"* ]]; then
+    parts=("$bin_dir" "${parts[@]}")
+  fi
+  local result=""
+  local p
+  for p in "${parts[@]}"; do
+    [[ -d "$p" ]] || continue
+    case ":${result}:" in
+      *":${p}:"*) ;;
+      *) result="${result:+${result}:}${p}" ;;
+    esac
+  done
+  echo "$result"
+}
+
+MODE="install"
+case "${1:-}" in
+  "") ;;
+  --dry-run) MODE="dry-run" ;;
+  --uninstall) MODE="uninstall" ;;
+  -h|--help) usage; exit 0 ;;
+  *) usage >&2; exit 1 ;;
+esac
+
+if [[ "$MODE" == "uninstall" ]]; then
+  sudo launchctl bootout "system/${LABEL}" 2>/dev/null || true
+  sudo rm -f "$DAEMON_PLIST"
+  echo "Removed ${DAEMON_PLIST}"
+  exit 0
+fi
+
+if [[ ! -f "$TEMPLATE" ]]; then
+  echo "Error: template not found at $TEMPLATE" >&2
+  exit 1
+fi
+
+REX_BIN="$(find_rex_bin)" || {
+  echo "Error: rex binary not found. Install Rex first or set REX_BIN=/path/to/rex." >&2
+  exit 1
+}
+
+USER_NAME="$(id -un)"
+GROUP_NAME="$(id -gn)"
+LOG_PATH="${LOG_PATH:-${HOME}/Library/Logs/rex-server.log}"
+ENV_PATH="$(build_path "$(dirname "$REX_BIN")")"
+
+RENDERED="$(
+  sed \
+    -e "s|{{USER}}|${USER_NAME}|g" \
+    -e "s|{{GROUP}}|${GROUP_NAME}|g" \
+    -e "s|{{HOME}}|${HOME}|g" \
+    -e "s|{{REX_BIN}}|${REX_BIN}|g" \
+    -e "s|{{PATH}}|${ENV_PATH}|g" \
+    -e "s|{{LOG_PATH}}|${LOG_PATH}|g" \
+    "$TEMPLATE"
+)"
+
+if [[ "$MODE" == "dry-run" ]]; then
+  printf '%s\n' "$RENDERED"
+  exit 0
+fi
+
+TMP_PLIST="$(mktemp)"
+trap 'rm -f "$TMP_PLIST"' EXIT
+printf '%s\n' "$RENDERED" > "$TMP_PLIST"
+plutil -lint "$TMP_PLIST" >/dev/null
+
+mkdir -p "$(dirname "$LOG_PATH")"
+
+if [[ -f "$AGENT_PLIST" ]]; then
+  launchctl bootout "gui/$(id -u)/${LABEL}" 2>/dev/null || true
+  rm -f "$AGENT_PLIST"
+fi
+
+sudo launchctl bootout "system/${LABEL}" 2>/dev/null || true
+sudo install -o root -g wheel -m 644 "$TMP_PLIST" "$DAEMON_PLIST"
+sudo launchctl bootstrap system "$DAEMON_PLIST"
+
+sleep 2
+"$REX_BIN" server status || true
