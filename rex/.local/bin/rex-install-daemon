@@ -126,9 +126,31 @@ if [[ -f "$AGENT_PLIST" ]]; then
   rm -f "$AGENT_PLIST"
 fi
 
-sudo launchctl bootout "system/${LABEL}" 2>/dev/null || true
+job="system/${LABEL}"
+if launchctl print "$job" >/dev/null 2>&1; then
+  sudo launchctl bootout "$job"
+  # bootout can return before launchd finishes removing the job.
+  deadline=$((SECONDS + 30))
+  while launchctl print "$job" >/dev/null 2>&1; do
+    if (( SECONDS >= deadline )); then
+      echo "Timed out waiting for launchd to remove $job" >&2
+      exit 1
+    fi
+    sleep 1
+  done
+fi
 sudo install -o root -g wheel -m 644 "$TMP_PLIST" "$DAEMON_PLIST"
 sudo launchctl bootstrap system "$DAEMON_PLIST"
 
-sleep 2
-"$REX_BIN" server status || true
+for ((i=0; i<10; i++)); do
+  status="$("$REX_BIN" server status 2>/dev/null)" || status=''
+  server_pid="$(awk '/^pid: [0-9]+$/ {print $2; exit}' <<< "$status")"
+  daemon_pid="$(launchctl print "$job" | awk '$1 == "pid" && $2 == "=" {print $3}')"
+  if [[ -n "$server_pid" && "$server_pid" == "$daemon_pid" ]]; then
+    printf '%s\n' "$status"
+    exit 0
+  fi
+  sleep 1
+done
+echo "LaunchDaemon did not take ownership of the Rex endpoint. Check $LOG_PATH" >&2
+exit 1
