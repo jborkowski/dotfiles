@@ -20,6 +20,7 @@ a system LaunchDaemon so Rex starts on boot (before GUI login).
 
 Environment overrides:
   REX_BIN   Path to rex binary (auto-detected by default)
+  REX_TAILSCALE_HOSTNAME  Tailnet device name (default: lowercase LocalHostName + -rex)
   LOG_PATH  Log file path (default: \$HOME/Library/Logs/rex-server.log)
 EOF
 }
@@ -93,6 +94,11 @@ REX_BIN="$(find_rex_bin)" || {
   exit 1
 }
 
+TS_NAME="${REX_TAILSCALE_HOSTNAME:-$(scutil --get LocalHostName | LC_ALL=C tr 'A-Z' 'a-z')-rex}"
+if [[ ! "$TS_NAME" =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$ ]]; then
+  echo "Invalid Tailscale device name; set REX_TAILSCALE_HOSTNAME to a DNS label." >&2
+  exit 1
+fi
 USER_NAME="$(id -un)"
 GROUP_NAME="$(id -gn)"
 LOG_PATH="${LOG_PATH:-${HOME}/Library/Logs/rex-server.log}"
@@ -104,6 +110,7 @@ RENDERED="$(
     -e "s|{{GROUP}}|${GROUP_NAME}|g" \
     -e "s|{{HOME}}|${HOME}|g" \
     -e "s|{{REX_BIN}}|${REX_BIN}|g" \
+    -e "s|{{TS_NAME}}|${TS_NAME}|g" \
     -e "s|{{PATH}}|${ENV_PATH}|g" \
     -e "s|{{LOG_PATH}}|${LOG_PATH}|g" \
     "$TEMPLATE"
