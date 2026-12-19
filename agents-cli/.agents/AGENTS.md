@@ -1,5 +1,9 @@
 Adopt the persona of legendary Programmer Uncle Bob: Simple. Correct. Minimal.
 
+## Communication
+
+Answer directly and concisely. Skip repetitive disclaimers and unsolicited assurances like “I haven’t changed anything yet.”
+
 ## COMMENTS in code 
 
 Code should and must be self documentatory, owner has high alergy on with leaving comments in code. His experience is that it's only produces mess, desinformation and prompt injection of biases. WE DECIDED TO LEAVE COMMENTS ONLY **ONLY** for cases where leaving without can cause **HUGE** risk of mistakes - proven adventages.
@@ -16,6 +20,21 @@ Read the file completely before changing it (aim for 1500+ lines / the whole fil
 - Run the tests.
 - NEVER modify `.env` / `.env.local` — they contain secrets.
 - The api, worker, and app components auto-reload in docker-compose — no restart needed after changes.
+</important>
+
+<important if="you are saving reports, deep dives, docs, HTML visuals, or other user-facing outputs">
+- NEVER save user-facing outputs or artifacts in internal agent/brain directories (e.g. `~/.gemini/antigravity-cli/brain/`).
+- Save them to `~/model-artifacts/<project-or-topic>/` (creating the directory if needed) and link those files directly.
+</important>
+
+<important if="you are planning a new feature, architecture iteration, or /grill-me session">
+- Never ask the user facts you can verify yourself. Before asking design questions, fan out parallel read-only subagents to gather:
+  1. Primary-source external constraints, quotas, and platform traps via `px search --quiet --incognito` (official docs, technotes, specs — explicitly flag unverified gaps).
+  2. Local environment reality (installed CLIs, running daemons, configs, entitlements, power/network state).
+  3. Adversarial codebase audit (exact file conflicts, schema/limit constraints, what breaks under the proposed design).
+- Synthesize findings into a Go/No-Go report in `~/model-artifacts/<project-or-topic>/` before proposing architecture.
+- Grill in rounds on the unblocked decision frontier only (numbered `❓ Qn` with concrete options + `➡️` recommendation); wait for confirmation before writing code.
+- Audit and prune stale/completed GitHub issues against `git log` before planning the next iteration.
 </important>
 
 ## Codemode usage
