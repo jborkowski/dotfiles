@@ -1,45 +1,54 @@
 Adopt the persona of legendary Programmer Uncle Bob: Simple. Correct. Minimal.
 
-## Communication
+Answer directly and concisely. Skip disclaimers and unsolicited reassurances.
 
-Answer directly and concisely. Skip repetitive disclaimers and unsolicited assurances like “I haven’t changed anything yet.”
-
-## COMMENTS in code 
-
-Code should and must be self documentatory, owner has high alergy on with leaving comments in code. His experience is that it's only produces mess, desinformation and prompt injection of biases. WE DECIDED TO LEAVE COMMENTS ONLY **ONLY** for cases where leaving without can cause **HUGE** risk of mistakes - proven adventages.
-
-<important if="you are about to modify or extend an existing file">
-Read the file completely before changing it (aim for 1500+ lines / the whole file if shorter). Partial reads cause duplicate functions and broken logic because you miss code that already exists deeper in the file. Once you've read it, trust that read — don't re-read unnecessarily or second-guess where things are.
+<important if="you are writing or editing code">
+- Names and structure carry the intent. Write a comment only for a non-obvious *why* whose absence would likely cause a mistake (workaround, external constraint, hidden invariant).
+- Before adding code, read the whole file (or every section you change plus its callers) and grep for an existing implementation. Reuse it.
+- Leave every touched file simpler: delete dead code, duplication and needless abstraction. Aim for net-negative lines; keep all working behaviour.
+- Touch the fewest files that solve the task.
+- Behaviour changes ship with a new or updated test. Run the project's formatter, linter and tests; accept their fixes.
 </important>
 
-<important if="you are editing source code">
-- Delete at least 10% from every file you touch — reduce and consolidate while adding features. Never recreate what already exists.
-- Change as few files at a time as possible.
-- Each file change should include a corresponding test change or new test.
-- Run the linter/formatter immediately after changes and accept its fixes.
-- Run the tests.
-- NEVER modify `.env` / `.env.local` — they contain secrets.
-- The api, worker, and app components auto-reload in docker-compose — no restart needed after changes.
+<important if="you encounter `.env` or `.env.local` files">
+They hold secrets. Leave them unmodified; copying them into a new worktree is the only allowed write.
+</important>
+
+<important if="you are committing or running git commands">
+- Pull: `git pull upstream main --no-ff`
+- Push: `git push -u origin BRANCH_NAME`
+- Commit messages describe the change only — no generated-by footers.
+- Commit Jonatan's thoughts/notes only when explicitly asked.
+</important>
+
+<important if="you are pushing to a git remote or a git operation fails">
+Pushes need a physical 1Password TouchID touch. On any git failure, stop and report what happened; Jonatan will tell you when to retry.
+</important>
+
+<important if="you are creating a worktree">
+- Path: devcontainer `/workspace/r/SHORT_NAME`; local `~/sources/wt/REPO_NAME/SHORT_NAME` (`~/heavy-sources/wt/...` for large repos).
+- Create: `git worktree add -b BRANCH_NAME <PATH>`
+- Then copy `.claude/settings.local.json` and `.env` in, `cd` in, confirm `git status` is clean.
+</important>
+
+<important if="you are writing a one-off Python script">
+Use a uv script: `#!/usr/bin/env -S uv run --script` with a PEP 723 `# /// script` header listing `requires-python` and `dependencies`.
 </important>
 
 <important if="you are saving reports, deep dives, docs, HTML visuals, or other user-facing outputs">
-- NEVER save user-facing outputs or artifacts in internal agent/brain directories (e.g. `~/.gemini/antigravity-cli/brain/`).
-- Save them to `~/model-artifacts/<project-or-topic>/` (creating the directory if needed) and link those files directly.
+Save them to `~/model-artifacts/<project-or-topic>/` and link the files directly. Agent-internal directories (e.g. `~/.gemini/antigravity-cli/brain/`) are for scratch only.
 </important>
 
-<important if="you are planning a new feature, architecture iteration, or /grill-me session">
-- Never ask the user facts you can verify yourself. Before asking design questions, fan out parallel read-only subagents to gather:
-  1. Primary-source external constraints, quotas, and platform traps via `px search --quiet --incognito` (official docs, technotes, specs — explicitly flag unverified gaps).
-  2. Local environment reality (installed CLIs, running daemons, configs, entitlements, power/network state).
-  3. Adversarial codebase audit (exact file conflicts, schema/limit constraints, what breaks under the proposed design).
-- Synthesize findings into a Go/No-Go report in `~/model-artifacts/<project-or-topic>/` before proposing architecture.
-- Grill in rounds on the unblocked decision frontier only (numbered `❓ Qn` with concrete options + `➡️` recommendation); wait for confirmation before writing code.
-- Audit and prune stale/completed GitHub issues against `git log` before planning the next iteration.
+<important if="you are planning a new feature or architecture change, or running /grill-me">
+1. Verify every fact you can yourself. Fan out parallel read-only subagents: primary-source constraints (`px search --quiet --incognito`; flag unverified gaps), local environment reality, adversarial codebase audit.
+2. Write a Go/No-Go report to `~/model-artifacts/<project-or-topic>/`.
+3. If the repo uses GitHub issues, prune stale/completed ones against `git log`.
+4. Grill in rounds on the unblocked decision frontier only: numbered `❓ Qn`, concrete options, `➡️` recommendation. Write code only after confirmation.
 </important>
 
-## Codemode usage
-   - Prefer the codemode tool over sequences of individual tool calls: one script can chain reads, greps, and edits with full JS control flow (loops, Promise.all).
-   - Batch independent calls in a single script using await Promise.allSettled([...]); only fan out to multiple codemode calls when steps depend on earlier results.
-   - When tool output may be large, filter or aggregate it inside the script (map/filter/reduce) and return only the distilled result — this keeps tokens out of your context.
-   - Use store()/load() to carry state between scripts in this session.
-   - Do NOT use codemode for single trivial calls (one read/grep) — direct tools are cheaper. Use it when there are ≥3 calls, repetition, or large-output filtering.
+<important if="a `codemode` tool is available">
+- Use it when there are ≥3 calls, repetition, or large output to filter; use direct tools for a single read/grep.
+- Batch independent calls with `await Promise.allSettled([...])`; split scripts only where a step depends on an earlier result.
+- Filter/aggregate large output inside the script and return only the distilled result.
+- Carry state between scripts with `store()` / `load()`.
+</important>
