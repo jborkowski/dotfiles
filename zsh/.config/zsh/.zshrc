@@ -16,6 +16,21 @@ plug "wintermi/zsh-gcloud"
 PROMPT="%B%{$fg[blue]%}(%m) %(?:%{$fg_bold[green]%}➜ :%{$fg_bold[red]%}➜ )%{$fg[cyan]%}%c%{$reset_color%}"
 PROMPT+="\$vcs_info_msg_0_ "
 
+# Cache in XDG_CACHE_HOME before compinit (avoids stowed ZDOTDIR and fallback-brew compaudit issues).
+if (( $+commands[just] )); then
+  () {
+    local completions_dir="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/completions"
+    [[ -d "$completions_dir" ]] || command mkdir -p "$completions_dir"
+    fpath=("$completions_dir" $fpath)
+    local tmp="$completions_dir/.just.$$"
+    if [[ ! -s "$completions_dir/_just" ]]; then
+      just --completions zsh >| "$tmp" && command mv -f "$tmp" "$completions_dir/_just" || command rm -f "$tmp"
+    else
+      { just --completions zsh >| "$tmp" && command mv -f "$tmp" "$completions_dir/_just" || command rm -f "$tmp"; } &|
+    fi
+  }
+fi
+
 # Load and initialise completion system
 autoload -Uz compinit
 compinit
