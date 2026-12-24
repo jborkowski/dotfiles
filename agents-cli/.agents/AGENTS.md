@@ -17,7 +17,7 @@ They hold secrets. Leave them unmodified; copying them into a new worktree is th
 <important if="you are committing or running git commands">
 - Pull: `git pull upstream main --no-ff`
 - Push: `git push -u origin BRANCH_NAME`
-- Commit messages describe the change only — no generated-by footers.
+- Unless explicitly requested otherwise, write every commit or amendment in Google style. Use exactly one line of at most 72 characters, starting with a capitalized imperative verb that describes the change. Omit the final period, body, blank lines, trailers, and attribution. Verify the stored message after committing.
 - Commit Jonatan's thoughts/notes only when explicitly asked.
 </important>
 
