@@ -1,0 +1,50 @@
+{
+  "defaultModel": "deepseek-v4-flash-0731",
+  "defaultProvider": "hyperbolic",
+  "defaultTools": [
+    "+codemode"
+  ],
+  "defaultThinkingLevel": "medium",
+  "packages": [
+    "/Users/jonatan/.pi/agent/git/github.com/jborkowski/pi-sec",
+    "/Users/jonatan/.pi/agent/npm/node_modules/pi-subagents",
+    "/Users/jonatan/.pi/agent/git/github.com/jborkowski/px-cli",
+    "/Users/jonatan/.pi/agent/npm/node_modules/pi-antigravity"
+  ],
+  "showHardwareCursor": false,
+  "collapseChangelog": true,
+  "quietStartup": true,
+  "enableInstallTelemetry": false,
+  "treeFilterMode": "default",
+  "hideThinkingBlock": true,
+  "piSec": {
+    "oauthProviders": [],
+    "providers": [
+      "zai",
+      "deepseek",
+      "cursor",
+      "hyperbolic"
+    ]
+  },
+  "theme": "system/system",
+  "terminal": {
+    "showTerminalProgress": false
+  },
+  "fullscreenScrollbar": "hidden",
+  "steeringMode": "one-at-a-time",
+  "followUpMode": "all",
+  "modelThinkingLevels": {
+    "zai/glm-5.3": "low",
+    "zai/glm-5.3-flash": "low",
+    "antigravity/gemini-3.8-flash": "medium"
+  },
+  "compaction": {
+    "enabled": false
+  },
+  "fullscreenExitOutput": "resume-hint",
+  "tuiMode": "fullscreen",
+  "lastChangelogVersion": "1.7.0",
+  "extensionChangelogVersions": {
+    "{\"source\":\"/Users/jonatan/.pi/agent/npm/node_modules/pi-subagents\",\"scope\":\"user\"}": "0.80.0"
+  }
+}

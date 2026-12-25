@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.0.1",
+  "lastChangelogVersion": "1.7.0",
   "defaultModel": "gpt-6-luna",
   "defaultTools": [
     "+codemode"
@@ -61,5 +61,9 @@
   "markdown": {
     "mermaid": "final"
   },
-  "defaultProjectTrust": "always"
+  "defaultProjectTrust": "always",
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.80.0",
+    "{\"source\":\"npm:@rahularya01/pi-cursor\",\"scope\":\"user\"}": "1.4.39"
+  }
 }

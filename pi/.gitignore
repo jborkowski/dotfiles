@@ -11,3 +11,9 @@
 .pi/skills/*
 .pi/agent/skills/*
 .pi/pi-acp/ 
+.pi/research/antigravity-accounts.json
+.pi/research/crashes.json
+.pi/research/pi-subagents/
+.pi/research/run-history.jsonl
+.pi/research/sessions/
+.pi/research/trust.json
