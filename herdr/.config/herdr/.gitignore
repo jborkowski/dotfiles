@@ -1,4 +1,5 @@
 *.log
 *.sock
+*.sock.*
 *.json
 .plugins.lock
