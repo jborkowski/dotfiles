@@ -101,6 +101,7 @@ _init_paths() {
   [[ -n "$_BUN_GLOBAL_BIN" && -d "$_BUN_GLOBAL_BIN" ]] && path=("$_BUN_GLOBAL_BIN" $path)
   path=("$HOME/.bun/bin" $path)
   [[ -x "$HOME/sources/nebius-claude/nebius-claude" ]] && path=("$HOME/sources/nebius-claude" $path)
+  [[ -d "$HOME/.lor/bin" ]] && path=("$HOME/.lor/bin" $path)
   if [[ -d "$HOME/.npm-global" ]]; then
     export NPM_CONFIG_PREFIX="$HOME/.npm-global"
     path=("$HOME/.npm-global/bin" $path)
@@ -126,7 +127,7 @@ fi
 
 # ESP32
 export LIBCLANG_PATH="$HOME/.espressif/tools/xtensa-esp32-elf-clang/esp-15.0.0-20221014-aarch64-apple-darwin/esp-clang/lib/"
-[ -f "$HOME/.cargo/env" ] && source "$HOME/.cargo/env"  || echo  ""
+[ -f "$HOME/.cargo/env" ] && source "$HOME/.cargo/env"
 
 
 # Keep TERM as-is inside tmux/screen and under Ghostty; otherwise fall back to
